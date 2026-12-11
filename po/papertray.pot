@@ -1,0 +1,72 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: \n"
+
+msgid "Papertray"
+msgstr ""
+
+msgid "Enable paper texture"
+msgstr ""
+
+msgid "Fine matte"
+msgstr ""
+
+msgid "Warm paper"
+msgstr ""
+
+msgid "Natural paper"
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "Intensity"
+msgstr ""
+
+msgid "Use an X11 session with XShape."
+msgstr ""
+
+msgid "Enable compositing in Xfce Window Manager Tweaks."
+msgstr ""
+
+msgid "Closing this window keeps the effect running. Use Quit to stop it."
+msgstr ""
+
+msgid "Grain size (%)"
+msgstr ""
+
+msgid "Could not save settings."
+msgstr ""
+
+msgid "Usage: papertray [--daemon | --quit]"
+msgstr ""
+
+msgid "Soft grain"
+msgstr ""
+
+msgid "Start automatically at login"
+msgstr ""
+
+msgid "Could not change login settings."
+msgstr ""
+
+msgid "Show tray icon"
+msgstr ""
+
+msgid "Minimize to tray"
+msgstr ""
+
+msgid "Start minimized at login"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Papertray (paused)"
+msgstr ""
+

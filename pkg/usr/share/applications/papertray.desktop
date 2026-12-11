@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Papertray
+Name[de]=Papertray
+Icon=papertray
+Exec=papertray
+Categories=Utility;
+Terminal=false

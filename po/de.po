@@ -1,0 +1,72 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: de\n"
+
+msgid "Papertray"
+msgstr "Papertray"
+
+msgid "Enable paper texture"
+msgstr "Papierstruktur aktiv"
+
+msgid "Fine matte"
+msgstr "Fein matt"
+
+msgid "Warm paper"
+msgstr "Warmes Papier"
+
+msgid "Natural paper"
+msgstr "Naturpapier"
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "Intensity"
+msgstr "Intensität"
+
+msgid "Use an X11 session with XShape."
+msgstr "Bitte eine X11-Sitzung mit XShape verwenden."
+
+msgid "Enable compositing in Xfce Window Manager Tweaks."
+msgstr "Aktiviere den Compositor in den Feineinstellungen der Xfce-Fensterverwaltung."
+
+msgid "Closing this window keeps the effect running. Use Quit to stop it."
+msgstr "Beim Schliessen läuft der Effekt weiter. Mit «Beenden» schaltest du ihn aus."
+
+msgid "Grain size (%)"
+msgstr "Korngrösse (%)"
+
+msgid "Could not save settings."
+msgstr "Einstellungen konnten nicht gespeichert werden."
+
+msgid "Usage: papertray [--daemon | --quit]"
+msgstr "Aufruf: papertray [--daemon | --quit]"
+
+msgid "Soft grain"
+msgstr "Sanfte Körnung"
+
+msgid "Start automatically at login"
+msgstr "Bei der Anmeldung automatisch starten"
+
+msgid "Could not change login settings."
+msgstr "Autostart konnte nicht geändert werden."
+
+msgid "Show tray icon"
+msgstr "Symbol im Infobereich anzeigen"
+
+msgid "Minimize to tray"
+msgstr "In den Infobereich minimieren"
+
+msgid "Start minimized at login"
+msgstr "Bei der Anmeldung minimiert starten"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Papertray (paused)"
+msgstr "Papertray (pausiert)"
+

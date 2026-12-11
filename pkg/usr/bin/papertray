@@ -1,0 +1,342 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+import gettext
+import json
+import sys
+import os
+if __name__ == "__main__" and sys.argv[1:] == ["--daemon"] and not os.getenv("PAPERTRAY_CHILD"):
+    import subprocess
+    subprocess.Popen([sys.executable, *sys.argv], start_new_session=True,
+                     env=dict(os.environ, PAPERTRAY_CHILD="1"), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    raise SystemExit(0)
+import tempfile
+import random
+from functools import lru_cache
+from pathlib import Path
+import cairo
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
+from gi.repository import GdkX11
+from gi.repository import Gtk, Gdk, GLib, Gio
+
+localedir = Path(__file__).resolve().parents[1] / "share/locale"
+_ = gettext.translation("papertray", str(localedir), fallback=True).gettext
+
+config = Path(GLib.get_user_config_dir()) / "papertray" / "settings"
+
+@lru_cache(maxsize=4)
+def paper(style):
+    rng = random.Random(42)
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 384, 384)
+    cr = cairo.Context(surface)
+    if style == 3:
+        # A wraparound filter gives neighbouring grains a little shared light.
+        surface.flush()
+        pixels = memoryview(surface.get_data()).cast("I")
+        n = surface.get_width()
+        noise = [rng.gauss(0, 24.5) for i in range(n*n)]
+        for i, value in enumerate(noise):
+            left = i-1 if i % n else i+n-1
+            right = i+1 if (i+1) % n else i-n+1
+            nearby = noise[left]+noise[right]+noise[i-n]+noise[(i+n) % len(noise)]
+            v = min(102, max(0, round(46 + value + .14*nearby)))
+            pixels[i] = (104<<24) | ((v+2)<<16) | ((v+1)<<8) | max(0,v-2)
+        surface.mark_dirty()
+        return surface
+    if style == 1:
+        cr.set_source_rgba(1, .76, .36, .32)
+        cr.paint()
+    cr.set_source_rgba(.19, .13, .08, .24)
+    cr.set_line_width(.8)
+    for _ in range([700, 2200, 4800][style]):
+        x, y = rng.randrange(384), rng.randrange(384)
+        cr.move_to(x, y)
+        cr.rel_line_to(rng.uniform(-7, 7), rng.uniform(-3, 3))
+        cr.stroke()
+    # Paint the grain over the fibres in premultiplied native ARGB.
+    surface.flush()
+    pixels = memoryview(surface.get_data()).cast('I')
+    for i in range(len(pixels)):
+        a = rng.randrange([95, 110, 150][style])
+        if rng.random() < .72:
+            p = pixels[i]
+            pixels[i] = ((a + (p >> 24)*(255-a)//255)<<24) | sum(
+                (((p>>shift)&255)*(255-a)//255)<<shift for shift in (0,8,16))
+    surface.mark_dirty()
+    return surface
+
+def settings():
+    try:
+        raw = config.read_text()
+        if raw.strip().startswith("{"):
+            data = json.loads(raw)
+            values = (data["style"], data["strength"], data["grain"], data["enabled"])
+        else:
+            style, strength = map(int, raw.split())
+            values = (style, strength, 100, True)
+        a, b, c, d = values
+        if (all(type(v) is int for v in values[:3]) and type(d) is bool
+                and 0 <= a <= 3 and 1 <= b <= 100 and 50 <= c <= 400):
+            return values
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return 3, 35, 100, True
+
+def preferences():
+    try:
+        data = json.loads(config.read_text())
+        if isinstance(data, dict):
+            return tuple(data.get(k, True) is True for k in ("tray", "minimize", "start_min"))
+    except (OSError, ValueError):
+        pass
+    return True, True, True
+
+def save(style, strength, grain, enabled, tray=True, minimize=True, start_min=True):
+    data = dict(style=style, strength=strength, grain=grain, enabled=enabled,
+                tray=tray, minimize=minimize, start_min=start_min)
+    config.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=config.parent, delete=False) as f:
+        f.write(json.dumps(data).encode())
+    os.replace(f.name, config)
+
+startup = config.parent.parent / "autostart/papertray.desktop"
+entry = """[Desktop Entry]
+Type=Application
+Name=Papertray
+Name[de]=Papertray
+Exec=papertray --login
+TryExec=papertray
+Terminal=false
+"""
+
+def startup_enabled():
+    if not startup.exists():
+        return False
+    key = GLib.KeyFile()
+    key.load_from_file(str(startup), GLib.KeyFileFlags.NONE)
+    section = "Desktop Entry"
+    return (key.get_string(section, "Exec") == "papertray --login"
+            and not key.get_boolean(section, "Hidden")
+            if "Hidden" in key.get_keys(section)[0]
+            else key.get_string(section, "Exec") == "papertray --login")
+
+def autostart(enable):
+    if enable:
+        startup.parent.mkdir(parents=True, exist_ok=True)
+        GLib.file_set_contents(str(startup), entry.encode())
+    else:
+        startup.unlink(missing_ok=True)
+
+class App(Gtk.Application):
+    def sync_start(self):
+        with self.login.handler_block(self.login_handler):
+            self.login.set_active(startup_enabled())
+
+    def toggle_start(self, button):
+        try:
+            autostart(button.get_active())
+        except (OSError, GLib.Error):
+            with button.handler_block(self.login_handler):
+                button.set_active(not button.get_active())
+            self.note.set_text(_("Could not change login settings."))
+
+    def show_settings(self, *args):
+        try:
+            self.sync_start()
+        except (OSError, GLib.Error):
+            self.note.set_text(_("Could not change login settings."))
+        self.win.show_all()
+        self.win.deiconify()
+        self.win.present_with_time(Gtk.get_current_event_time())
+
+    def do_command_line(self, command):
+        args = command.get_arguments()[1:]
+        if "--quit" in args:
+            self.quit()
+            return 0
+        first = not hasattr(self, "win")
+        if first:
+            self.hold()
+            self.setup()
+        if "--login" in args:
+            if first:
+                self.login_start()
+        elif "--daemon" not in args:
+            self.show_settings()
+        return 0
+
+    def login_start(self):
+        if not self.start_min.get_active():
+            self.show_settings()
+        elif not self.tray.get_active():
+            self.win.iconify()
+            self.win.show_all()
+        # With a tray, never map the settings window at login.
+
+    def toggle_window(self, icon):
+        window = self.win.get_window()
+        if (not self.win.get_visible() or not window
+                or window.get_state() & Gdk.WindowState.ICONIFIED
+                or not self.win.is_active()):
+            self.show_settings()
+        elif self.minimize.get_active() and icon.is_embedded():
+            self.win.hide()
+        else:
+            self.win.iconify()
+
+    def window_state(self, window, event):
+        flag = Gdk.WindowState.ICONIFIED
+        if (event.changed_mask & flag and event.new_window_state & flag
+                and self.tray.get_active() and self.minimize.get_active()
+                and self.icon.is_embedded()):
+            window.hide()
+        return False
+
+    def popup(self, icon, button, timestamp):
+        self.menu.popup_at_pointer(Gtk.get_current_event())
+
+    def pause(self, *args):
+        self.on.set_active(not self.on.get_active())
+
+    def refresh(self, *args):
+        visible = self.tray.get_active()
+        self.minimize.set_sensitive(visible)
+        self.start_min.set_sensitive(self.login.get_active())
+        active = self.on.get_active()
+        self.pause_item.set_label(_("Pause") if active else _("Resume"))
+        self.icon.set_from_icon_name("papertray")
+        self.icon.set_tooltip_text("Papertray" if active else _("Papertray (paused)"))
+        self.icon.set_visible(visible)
+
+    def init_tray(self):
+        tray, minimize, start_min = preferences()
+        self.tray = Gtk.CheckButton(label=_("Show tray icon"))
+        self.minimize = Gtk.CheckButton(label=_("Minimize to tray"))
+        self.start_min = Gtk.CheckButton(label=_("Start minimized at login"))
+        self.start_min.set_margin_start(20)
+        self.icon = Gtk.StatusIcon()
+        self.icon.set_title("Papertray")
+        self.icon.connect("activate", self.toggle_window)
+        self.icon.connect("popup-menu", self.popup)
+        self.menu = Gtk.Menu()
+        self.pause_item = Gtk.MenuItem(label=_("Pause"))
+        for item, callback in ((Gtk.MenuItem(label=_("Show")), self.show_settings),
+                               (self.pause_item, self.pause),
+                               (Gtk.MenuItem(label=_("Quit")), lambda *_: self.quit())):
+            item.connect("activate", callback)
+            self.menu.append(item)
+        self.menu.show_all()
+        for check, value in ((self.tray, tray), (self.minimize, minimize),
+                             (self.start_min, start_min)):
+            check.set_active(value)
+            check.connect("toggled", self.update)
+        self.login.connect("toggled", self.refresh)
+        self.win.connect("window-state-event", self.window_state)
+        self.refresh()
+
+    def setup(self):
+        self.screen = Gdk.Screen.get_default()
+        Gtk.IconTheme.get_default().prepend_search_path(str(localedir.parent / "icons"))
+        Gtk.Window.set_default_icon_name("papertray")
+        self.win = Gtk.ApplicationWindow(application=self, title=_("Papertray"))
+        self.win.set_default_size(350, -1)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=20)
+        self.win.add(box)
+        style, strength, grain, enabled = settings()
+        self.on = Gtk.CheckButton(label=_("Enable paper texture"))
+        self.on.set_active(enabled)
+        self.kind = Gtk.ComboBoxText()
+        for label in (_("Fine matte"), _("Warm paper"), _("Natural paper"), _("Soft grain")):
+            self.kind.append_text(label)
+        self.kind.set_active(style)
+        self.scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1)
+        self.scale.set_value(strength)
+        self.grain = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 50, 400, 5)
+        self.grain.set_value(grain)
+        self.note = Gtk.Label(wrap=True, max_width_chars=38, xalign=0)
+        self.login = Gtk.CheckButton(label=_("Start automatically at login"))
+        self.login_handler = self.login.connect("toggled", self.toggle_start)
+        self.init_tray()
+        try:
+            self.sync_start()
+        except (OSError, GLib.Error):
+            self.note.set_text(_("Could not change login settings."))
+        quit_button = Gtk.Button(label=_("Quit"))
+        quit_button.connect("clicked", lambda *_: self.quit())
+        for item in (self.on, self.kind, Gtk.Label(label=_("Intensity"), xalign=0),
+                     self.scale, Gtk.Label(label=_("Grain size (%)"), xalign=0),
+                     self.grain, self.tray, self.minimize, self.login, self.start_min,
+                     self.note, quit_button):
+            box.add(item)
+        self.layer = None
+        self.on.connect("toggled", self.update)
+        self.kind.connect("changed", self.update)
+        self.scale.connect("value-changed", self.update)
+        self.screen.connect("composited-changed", self.rebuild)
+        self.screen.connect("size-changed", self.rebuild)
+        self.win.connect("delete-event", lambda w, e: w.hide_on_delete())
+        self.grain.connect("value-changed", self.update)
+        self.rebuild()
+
+    def rebuild(self, *args):
+        if self.layer:
+            self.layer.destroy()
+            self.layer = None
+        d = self.screen.get_display()
+        visual = self.screen.get_rgba_visual()
+        if not isinstance(d, GdkX11.X11Display) or not d.supports_input_shapes():
+            self.note.set_text(_("Use an X11 session with XShape."))
+            return
+        if not visual or not self.screen.is_composited():
+            self.note.set_text(_("Enable compositing in Xfce Window Manager Tweaks."))
+            return
+        layer = self.layer = Gtk.Window(type=Gtk.WindowType.POPUP)
+        layer.set_visual(visual)
+        layer.set_accept_focus(False)
+        layer.set_focus_on_map(False)
+        layer.set_app_paintable(True)
+        layer.move(0, 0)
+        layer.resize(*self.screen.get_root_window().get_geometry()[2:4])
+        layer.connect("draw", self.draw)
+        layer.realize()
+        layer.get_window().set_pass_through(True)
+        layer.get_window().input_shape_combine_region(cairo.Region(), 0, 0)
+        self.update()
+
+    def draw(self, widget, cr):
+        cr.set_operator(cairo.OPERATOR_CLEAR)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        pat = cairo.SurfacePattern(paper(self.kind.get_active()))
+        pat.set_extend(cairo.EXTEND_REPEAT)
+        ratio = 100 / self.grain.get_value()
+        pat.set_matrix(cairo.Matrix(xx=ratio, yy=ratio))
+        pat.set_filter(cairo.FILTER_GOOD)
+        cr.set_source(pat)
+        cr.paint_with_alpha(self.scale.get_value() / 250)
+        return True
+
+    def update(self, *args):
+        self.refresh()
+        if self.layer:
+            self.layer.set_visible(self.on.get_active())
+            self.layer.queue_draw()
+            self.note.set_text(_("Closing this window keeps the effect running. Use Quit to stop it."))
+        try:
+            save(self.kind.get_active(), round(self.scale.get_value()),
+                 round(self.grain.get_value()), self.on.get_active(),
+                 self.tray.get_active(), self.minimize.get_active(), self.start_min.get_active())
+        except OSError:
+            self.note.set_text(_("Could not save settings."))
+
+if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--login"], ["--daemon"], ["--quit"]):
+        print(_("Usage: papertray [--daemon | --quit]"))
+        sys.exit(0 if sys.argv[1:] == ["--help"] else 2)
+    GLib.set_application_name("Papertray")
+    gi.require_foreign("cairo")
+    sys.exit(App(application_id="org.papertray.Desktop",
+                 flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE).run(sys.argv))
