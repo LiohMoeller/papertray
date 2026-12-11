@@ -83,7 +83,7 @@ You'll find the resulting .deb file in the current directory. You can install it
 ## Using Papertray
 
 <img src="docs/settings.png" width="300" alt="Papertray settings on Xfce with Soft grain selected and automatic fullscreen pause enabled">
-<img src="docs/tray.png" width="296" alt="Papertray in the Xfce panel with the Show, Pause and Quit menu open">
+<img src="docs/tray.png" width="250" alt="Papertray paused in the Xfce panel with Show, Resume and Quit in the tray menu">
 
 One thing I wanted to be able to do was leave Papertray running while I went about my day. A bit of grain is quite nice when I'm reading, but I can happily do without it when I'm watching a film.
 
