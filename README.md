@@ -2,19 +2,19 @@
 <h1 align="center">Papertray</h1>
 <p align="center">A paper texture for your Linux desktop · GTK 3 · X11 · GPL-3.0-or-later</p>
 
-Papertray adds a transparent layer of grain across your desktop. Choose a paper finish and adjust the size of the grain. Pause the effect from the tray when you need a clear view of a photo or a design.
+A little while ago I came across [an article in WIRED](https://www.wired.com/story/paperman-makes-your-laptop-screen-look-like-paper/) about an application called [Paperman](https://paperman.cc/). The idea of making whatever you're reading on your screen look a little more like it's printed on paper appealed to me. Of course, the first thing I wanted to know was whether there was something similar for Linux.
 
-Inspired by [Paperman](https://paperman.cc/).
+As it turns out, there's already [PaperShell](https://github.com/LaloVene/PaperShell) for GNOME. Since I use Xfce, I thought I'd have a go at writing a little application for my desktop. The result is Papertray.
 
 ![Four finishes on light and dark backgrounds](docs/textures.png)
 
-These samples use the same renderer as the app, with intensity 65 and grain size 100%. For a subtler starting point, try **Soft grain** at intensity **35**.
+You can choose between four types of paper. I've turned the intensity up to 65 for the comparison above so you can see the differences on both light and dark backgrounds. If you'd like to try the settings I used for the screenshot below, select **Soft grain**, leave the grain size at **100%** and set the intensity to **35**.
 
 [Install](#installation) · [Build a Debian package](#build-a-debian-package) · [Use the tray](#using-papertray) · [Translate](#translations)
 
 ## Requirements
 
-Papertray targets **Xfce on X11**. It needs a compositing window manager, XShape input regions and a session D-Bus. The tray uses the legacy XEmbed protocol. Other X11 desktops with these features may work. Native Wayland sessions are unsupported.
+I developed Papertray on **Xfce running on X11**. If you're using another X11 desktop with a compositing window manager, XShape input regions and a D-Bus session, I'd be interested to hear how you get on. To use the tray icon, your panel also needs to support XEmbed. Papertray doesn't currently support native Wayland sessions.
 
 ## Installation
 
@@ -29,9 +29,9 @@ papertray
 
 ### From source on Linux
 
-Extract the source archive and open a terminal in the directory containing the Makefile. Papertray is written in Python. The repository includes the icons and compiled translations, so no compiler is required.
+If you're using a different distribution or would simply like to have a look at the code, [download the source](https://github.com/LiohMoeller/papertray/archive/refs/heads/main.zip), unpack it and open a terminal in the directory containing the Makefile. Papertray is written in Python, so once you've installed the dependencies you can run it straight from that directory. The icons and compiled translations are already included.
 
-Install the dependencies for your distribution. Package names can vary by release.
+I've listed the packages for a few distributions below. The names may vary slightly depending on the release you're using.
 
 **Debian / Ubuntu**
 
@@ -53,44 +53,49 @@ sudo pacman -S --needed make desktop-file-utils python python-gobject python-cai
 
 On other distributions, install Python 3.9+, PyGObject with Cairo integration, Pycairo, GTK 3 with GObject introspection data for Gtk, Gdk and GdkX11, libwnck 3 with Wnck introspection data, GNU Make and desktop-file-utils.
 
-Run the tests and try the application before installing it.
+To run the tests and give Papertray a try before installing it, use the following commands.
 
 ```sh
 make test
 /usr/bin/python3 pkg/usr/bin/papertray
 ```
 
-Choose **Quit** and install for your account. Ensure that ~/.local/bin is on your desktop session's PATH so the menu and autostart entry can find Papertray.
+If you'd like to keep it, choose **Quit** from the tray menu and install it just for your account. Make sure `~/.local/bin` is in your desktop session's `PATH` so you can launch Papertray from the applications menu and have it start when you log in.
 
 ```sh
 make install PREFIX="$HOME/.local"
 "$HOME/.local/bin/papertray"
 ```
 
-For a system-wide install, use `sudo make install` instead. This uses /usr/local by default. Distribution packagers can stage files with `make install PREFIX=/usr DESTDIR="$PWD/stage"`.
+For a system-wide installation under `/usr/local`, use `sudo make install` instead. If you're packaging Papertray for your distribution, you can stage the files with `make install PREFIX=/usr DESTDIR="$PWD/stage"`.
 
 ### Build a Debian package
 
-With the Debian dependencies above and dpkg installed, run the following as a regular user.
+If you'd prefer to build the Debian package yourself, install `dpkg` along with the Debian dependencies listed above and run these commands as a regular user.
 
 ```sh
 make deb
 dpkg-deb --info papertray_0.6.0_all.deb
 ```
 
-Install the resulting package using the apt command above.
+You'll find the resulting .deb file in the current directory. You can install it using the same `apt` command as the [downloaded package](#debian-and-ubuntu).
 
 ## Using Papertray
 
 <img src="docs/settings.png" width="300" alt="Papertray settings on Xfce with Soft grain selected">
 <img src="docs/tray.png" width="296" alt="Papertray in the Xfce panel with the Show, Pause and Quit menu open">
 
+One thing I wanted to be able to do was leave Papertray running while I went about my day. A bit of grain is quite nice when I'm reading, but I can happily do without it when I'm watching a film.
 
-- **Pause automatically in fullscreen** hides the overlay on all monitors while the active window is fullscreen. It works with videos, games and browser fullscreen. Maximizing a window leaves the effect on. Manual pause takes priority. This optional setting is off by default and was added after the screenshots above.
-- **Intensity** changes the strength of the overlay. **Grain size** scales its pattern independently.
-- **Left-click** the tray icon to bring settings forward. Click again to minimize.
-- **Right-click** for Show, Pause or Resume, and Quit. Closing the settings window leaves Papertray running.
-- Enable **Show tray icon**, **Start automatically at login** and **Start minimized at login** to start directly in the tray. With the tray disabled, minimized startup uses the taskbar.
+That's what **Pause automatically in fullscreen** is for. Once you've enabled it, the texture disappears from all screens as soon as the active window goes fullscreen and comes back when you leave fullscreen. This works for games and your browser as well. You can still maximise a window without losing the effect. I added this option after taking the screenshot, so you won't see it there.
+
+When you're working on a photo, for example, you can right-click the tray icon and select **Pause**. Papertray will then wait until you choose **Resume**, even if you've gone in and out of fullscreen in the meantime.
+
+A left click brings up the settings, where you can adjust the intensity and grain size independently. Click the icon again to minimise the window. Closing the window leaves Papertray running. To exit completely, choose **Quit**.
+
+If you'd like Papertray to go straight to the tray when you log in, enable **Show tray icon**, **Start automatically at login** and **Start minimized at login**. With the tray icon disabled, the minimised window will appear in the taskbar instead.
+
+### Command line
 
 | Command | Action |
 | --- | --- |
@@ -99,25 +104,31 @@ Install the resulting package using the apt command above.
 | `papertray --login` | Apply the login preferences |
 | `papertray --quit` | Stop Papertray |
 
-Settings are stored in ~/.config/papertray/settings. The login entry lives in ~/.config/autostart/papertray.desktop. Both paths respect XDG_CONFIG_HOME.
+Papertray saves your preferences in `~/.config/papertray/settings` and creates `~/.config/autostart/papertray.desktop` when you enable automatic startup. If you've set `XDG_CONFIG_HOME`, both files go there instead.
 
 ## Troubleshooting
 
-- **No texture** — Check that `echo "$XDG_SESSION_TYPE"` prints `x11`. In Xfce, open Window Manager Tweaks and enable display compositing.
-- **Missing icon** — Add the Status Tray Plugin to the Xfce panel and check that legacy icons are visible. Run `papertray` to recover the settings window.
-- **Missing Python bindings** — Use the system Python with the distribution packages above. A virtual environment may hide the GTK bindings.
+If you can't see the texture, first check that `echo "$XDG_SESSION_TYPE"` returns `x11`. In Xfce you'll also need to enable display compositing under **Window Manager Tweaks**.
+
+If the tray icon is missing, check that you've added the **Status Tray Plugin** to your Xfce panel and that legacy icons are visible. In the meantime, you can always open the settings by running `papertray` again.
+
+If Python can't find the GTK bindings, try running Papertray with `/usr/bin/python3` outside your virtual environment so it can use the packages installed by your distribution.
 
 ## Translations
 
-English is the fallback. German is included. Restart Papertray after changing the session language. To add a translation, copy po/papertray.pot to po/fr.po, set the Language header to fr and translate each message. Install GNU gettext, run `make translations`, then reinstall. Use your own language code in place of fr.
+Papertray picks up the language of your desktop when it starts. English and German are currently available, with English as the fallback.
+
+If you'd like to add another language, I'd be happy to include your translation. For French, for example, copy `po/papertray.pot` to `po/fr.po`, set the Language header to `fr` and translate the messages. With GNU gettext installed, run `make translations`, reinstall Papertray and restart it to see your changes.
 
 ## Development
 
-The application lives in [pkg/usr/bin/papertray](pkg/usr/bin/papertray). Run `make test` for headless checks of rendering, preferences, login entries, tray logic and desktop metadata. Regenerate the comparison image with `/usr/bin/python3 preview.py`. Test actual panel interaction and click-through behavior in a composited X11 session.
+You'll find the application in [pkg/usr/bin/papertray](pkg/usr/bin/papertray). You can run `make test` without a graphical session to check rendering, preferences, login entries, fullscreen handling, tray logic and desktop metadata. To check how the tray behaves in your panel and whether you can interact with the windows underneath the overlay, you'll need a composited X11 session.
+
+If you're experimenting with the textures, run `/usr/bin/python3 preview.py` to regenerate the comparison at the top of this page.
 
 ## Uninstall
 
-Disable automatic startup and quit Papertray. For Debian packages run `sudo apt remove papertray`. For source installations run `make uninstall PREFIX="$HOME/.local"` or `sudo make uninstall` using the same prefix you installed with. Your preferences are preserved.
+Before removing Papertray, turn off automatic startup and choose **Quit**. If you installed the Debian package, run `sudo apt remove papertray`. If you installed from source, run `make uninstall PREFIX="$HOME/.local"` or `sudo make uninstall` from the source directory, using the same prefix you chose during installation. Your preferences will be kept in case you decide to install Papertray again.
 
 ## License
 
