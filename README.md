@@ -8,7 +8,7 @@ As it turns out, there's already [PaperShell](https://github.com/LaloVene/PaperS
 
 ![Four finishes on light and dark backgrounds](docs/textures.png)
 
-You can choose between four types of paper. I've turned the intensity up to 65 for the comparison above so you can see the differences on both light and dark backgrounds. If you'd like to try the settings I used for the screenshot below, select **Soft grain**, leave the grain size at **100%** and set the intensity to **35**.
+You can choose between four types of paper. I've turned the intensity up to 65 for the comparison above so you can see the differences on both light and dark backgrounds. To try the settings shown below, tick **Enable paper texture**, select **Soft grain**, leave the grain size at **100%** and set the intensity to **35**.
 
 [Install](#installation) · [Build a Debian package](#build-a-debian-package) · [Use the tray](#using-papertray) · [Translate](#translations)
 
@@ -82,12 +82,12 @@ You'll find the resulting .deb file in the current directory. You can install it
 
 ## Using Papertray
 
-<img src="docs/settings.png" width="300" alt="Papertray settings on Xfce with Soft grain selected">
+<img src="docs/settings.png" width="300" alt="Papertray settings on Xfce with Soft grain selected and automatic fullscreen pause enabled">
 <img src="docs/tray.png" width="296" alt="Papertray in the Xfce panel with the Show, Pause and Quit menu open">
 
 One thing I wanted to be able to do was leave Papertray running while I went about my day. A bit of grain is quite nice when I'm reading, but I can happily do without it when I'm watching a film.
 
-That's what **Pause automatically in fullscreen** is for. Once you've enabled it, the texture disappears from all screens as soon as the active window goes fullscreen and comes back when you leave fullscreen. This works for games and your browser as well. You can still maximise a window without losing the effect. I added this option after taking the screenshot, so you won't see it there.
+That's what **Pause automatically in fullscreen** is for. Once you've enabled it, the texture disappears from all screens as soon as the active window goes fullscreen and comes back when you leave fullscreen. This works for games and your browser as well. You can still maximise a window without losing the effect.
 
 When you're working on a photo, for example, you can right-click the tray icon and select **Pause**. Papertray will then wait until you choose **Resume**, even if you've gone in and out of fullscreen in the meantime.
 
