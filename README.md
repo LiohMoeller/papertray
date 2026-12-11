@@ -20,7 +20,7 @@ Papertray targets **Xfce on X11**. It needs a compositing window manager, XShape
 
 ### Debian and Ubuntu
 
-If you have the Debian package, run the following from the download directory. Quit any running instance before upgrading.
+[Download](https://github.com/LiohMoeller/papertray/releases/latest) the latest Debian package and run the following from the download directory. Quit any running instance before upgrading.
 
 ```sh
 sudo apt install ./papertray_0.6.0_all.deb
