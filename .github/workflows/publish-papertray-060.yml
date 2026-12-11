@@ -1,0 +1,28 @@
+name: Publish Papertray 0.6.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-papertray-060.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'LiohMoeller/papertray'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 993e5e5e0ff222040114edb57dd67d2a69a336df
+          persist-credentials: false
+      - name: Package the tested source and publish the Debian asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          make install PREFIX=/usr DESTDIR="$PWD/build/package"
+          install -Dm644 pkg/DEBIAN/control build/package/DEBIAN/control
+          file=papertray_0.6.0_all.deb
+          dpkg-deb --root-owner-group -b build/package "$file"
+          test "$(dpkg-deb -f "$file" Version)" = 0.6.0
+          sha256sum "$file"
+          gh release create v0.6.0 "$file" --target 993e5e5e0ff222040114edb57dd67d2a69a336df --title 'Papertray 0.6.0' --notes 'Enable **Pause automatically in fullscreen** to hide the texture while watching videos or using other fullscreen applications. Manual pause is preserved. Download the Debian package under Assets and install it with `sudo apt install ./papertray_0.6.0_all.deb`.' --latest
