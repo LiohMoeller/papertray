@@ -8,7 +8,11 @@ As it turns out, there's already [PaperShell](https://github.com/LaloVene/PaperS
 
 ![Four finishes on light and dark backgrounds](docs/textures.png)
 
-You can choose between four types of paper. I've turned the intensity up to 65 for the comparison above so you can see the differences on both light and dark backgrounds. To try the settings shown below, tick **Enable paper texture**, select **Soft grain**, leave the grain size at **100%** and set the intensity to **35**.
+You can choose between four types of paper. I've turned the intensity up to 65 for the comparison above so you can see the differences on both light and dark backgrounds. To try the settings shown in the Papertray window further down, tick **Enable paper texture**, select **Soft grain**, leave the grain size at **100%** and set the intensity to **35**.
+
+Here's what the [Spacefun](https://spacefun.ch/) website looks like with **Soft grain** enabled at intensity **35** and a grain size of **100%**. If you open the screenshot at its original size, you'll see the grain particularly well on the dark Firefox toolbar and the Xfce panel.
+
+[![Spacefun in Firefox with Papertray’s Soft grain texture applied across the desktop](docs/spacefun.png)](docs/spacefun.png)
 
 [Install](#installation) · [Build a Debian package](#build-a-debian-package) · [Use the tray](#using-papertray) · [Translate](#translations)
 
