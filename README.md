@@ -2,7 +2,7 @@
 <h1 align="center">Papertray</h1>
 <p align="center">A paper texture for your Linux desktop · GTK 3 · X11 · GPL-3.0-or-later</p>
 
-Papertray adds a transparent layer of grain across your desktop. Choose a paper finish, adjust the size of the grain and dial in the intensity while you read or write. Your clicks pass through to the windows underneath. Pause the effect from the tray when you need a clear view of a photo or a design.
+Papertray adds a transparent layer of grain across your desktop. Choose a paper finish and adjust the size of the grain. Pause the effect from the tray when you need a clear view of a photo or a design.
 
 Inspired by [Paperman](https://paperman.cc/).
 
