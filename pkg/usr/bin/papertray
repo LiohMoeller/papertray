@@ -89,14 +89,14 @@ def preferences():
     try:
         data = json.loads(config.read_text())
         if isinstance(data, dict):
-            return tuple(data.get(k, True) is True for k in ("tray", "minimize", "start_min"))
+            return tuple(data.get(k, True) is True for k in ("tray", "minimize", "start_min")) + (data.get("fullscreen") is True,)
     except (OSError, ValueError):
         pass
-    return True, True, True
+    return True, True, True, False
 
-def save(style, strength, grain, enabled, tray=True, minimize=True, start_min=True):
+def save(style, strength, grain, enabled, tray=True, minimize=True, start_min=True, fullscreen=False):
     data = dict(style=style, strength=strength, grain=grain, enabled=enabled,
-                tray=tray, minimize=minimize, start_min=start_min)
+                tray=tray, minimize=minimize, start_min=start_min, fullscreen=fullscreen)
     config.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=config.parent, delete=False) as f:
         f.write(json.dumps(data).encode())
@@ -201,6 +201,21 @@ class App(Gtk.Application):
     def pause(self, *args):
         self.on.set_active(not self.on.get_active())
 
+    def track_window(self, *args):
+        if self.tracked is not None:
+            self.tracked.disconnect(self.state_handler)
+        self.tracked = self.wm.get_active_window() if self.wm else None
+        if self.tracked is not None:
+            self.state_handler = self.tracked.connect("state-changed", self.apply_visibility)
+        self.apply_visibility()
+
+    def apply_visibility(self, *args):
+        self.auto_paused = (self.full.get_active() and self.tracked is not None
+                            and self.tracked.is_fullscreen())
+        if self.layer:
+            self.layer.set_visible(self.on.get_active() and not self.auto_paused)
+        self.refresh()
+
     def refresh(self, *args):
         visible = self.tray.get_active()
         self.minimize.set_sensitive(visible)
@@ -208,11 +223,23 @@ class App(Gtk.Application):
         active = self.on.get_active()
         self.pause_item.set_label(_("Pause") if active else _("Resume"))
         self.icon.set_from_icon_name("papertray")
-        self.icon.set_tooltip_text("Papertray" if active else _("Papertray (paused)"))
+        self.icon.set_tooltip_text("Papertray" if active and not self.auto_paused else _("Papertray (paused)"))
         self.icon.set_visible(visible)
 
     def init_tray(self):
-        tray, minimize, start_min = preferences()
+        tray, minimize, start_min, fullscreen = preferences()
+        self.full = Gtk.CheckButton(label=_("Pause automatically in fullscreen"))
+        self.full.set_active(fullscreen)
+        self.full.connect("toggled", self.update)
+        self.auto_paused = False
+        self.tracked = None
+        self.wm = None
+        if isinstance(self.screen.get_display(), GdkX11.X11Display):
+            gi.require_version("Wnck", "3.0")
+            from gi.repository import Wnck
+            self.wm = Wnck.Screen.get_default()
+            self.wm.force_update()
+            self.wm.connect("active-window-changed", self.track_window)
         self.tray = Gtk.CheckButton(label=_("Show tray icon"))
         self.minimize = Gtk.CheckButton(label=_("Minimize to tray"))
         self.start_min = Gtk.CheckButton(label=_("Start minimized at login"))
@@ -268,7 +295,7 @@ class App(Gtk.Application):
         quit_button.connect("clicked", lambda *_: self.quit())
         for item in (self.on, self.kind, Gtk.Label(label=_("Intensity"), xalign=0),
                      self.scale, Gtk.Label(label=_("Grain size (%)"), xalign=0),
-                     self.grain, self.tray, self.minimize, self.login, self.start_min,
+                     self.grain, self.full, self.tray, self.minimize, self.login, self.start_min,
                      self.note, quit_button):
             box.add(item)
         self.layer = None
@@ -279,6 +306,7 @@ class App(Gtk.Application):
         self.screen.connect("size-changed", self.rebuild)
         self.win.connect("delete-event", lambda w, e: w.hide_on_delete())
         self.grain.connect("value-changed", self.update)
+        self.track_window()
         self.rebuild()
 
     def rebuild(self, *args):
@@ -320,15 +348,15 @@ class App(Gtk.Application):
         return True
 
     def update(self, *args):
-        self.refresh()
+        self.apply_visibility()
         if self.layer:
-            self.layer.set_visible(self.on.get_active())
             self.layer.queue_draw()
             self.note.set_text(_("Closing this window keeps the effect running. Use Quit to stop it."))
         try:
             save(self.kind.get_active(), round(self.scale.get_value()),
                  round(self.grain.get_value()), self.on.get_active(),
-                 self.tray.get_active(), self.minimize.get_active(), self.start_min.get_active())
+                 self.tray.get_active(), self.minimize.get_active(), self.start_min.get_active(),
+                 self.full.get_active())
         except OSError:
             self.note.set_text(_("Could not save settings."))
 

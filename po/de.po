@@ -70,3 +70,6 @@ msgstr "Anzeigen"
 msgid "Papertray (paused)"
 msgstr "Papertray (pausiert)"
 
+msgid "Pause automatically in fullscreen"
+msgstr "Bei Vollbild automatisch pausieren"
+

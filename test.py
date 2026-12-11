@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
     m["autostart"](False)
     assert not m["startup"].exists()
     m["save"](3,35,100,True,False,True,False)
-    assert m["preferences"]()==(False,True,False)
+    assert m["preferences"]()==(False,True,False,False)
     for tray in (True,False):
         for minimized in (True,False):
             ui=Mock()
@@ -95,3 +95,17 @@ with tempfile.TemporaryDirectory() as tmp:
         assert ui.win.hide.called==(expected=="hide")
         assert ui.win.iconify.called==(expected=="iconify")
     print("Toggle OK")
+    m["save"](3,35,100,True,True,True,True,True)
+    assert m["preferences"]()[-1] is True
+    ui=Mock()
+    for enabled,auto,full,visible in [(True,True,True,False),(True,True,False,True),
+                                      (False,True,False,False),(True,False,True,True)]:
+        ui.on.get_active.return_value=enabled
+        ui.full.get_active.return_value=auto
+        ui.tracked.is_fullscreen.return_value=full
+        m["App"].apply_visibility(ui)
+        ui.layer.set_visible.assert_called_with(visible)
+    ui.tracked=None
+    m["App"].apply_visibility(ui)
+    ui.layer.set_visible.assert_called_with(True)
+    print("Fullscreen logic OK")

@@ -23,7 +23,7 @@ Papertray targets **Xfce on X11**. It needs a compositing window manager, XShape
 If you have the Debian package, run the following from the download directory. Quit any running instance before upgrading.
 
 ```sh
-sudo apt install ./papertray_0.5.0_all.deb
+sudo apt install ./papertray_0.6.0_all.deb
 papertray
 ```
 
@@ -36,22 +36,22 @@ Install the dependencies for your distribution. Package names can vary by releas
 **Debian / Ubuntu**
 
 ```sh
-sudo apt install make desktop-file-utils python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0
+sudo apt install make desktop-file-utils python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-wnck-3.0
 ```
 
 **Fedora**
 
 ```sh
-sudo dnf install make desktop-file-utils python3 python3-gobject python3-cairo gtk3
+sudo dnf install make desktop-file-utils python3 python3-gobject python3-cairo gtk3 libwnck3
 ```
 
 **Arch Linux**
 
 ```sh
-sudo pacman -S --needed make desktop-file-utils python python-gobject python-cairo gtk3
+sudo pacman -S --needed make desktop-file-utils python python-gobject python-cairo gtk3 libwnck3
 ```
 
-On other distributions, install Python 3.9+, PyGObject with Cairo integration, Pycairo, GTK 3 with GObject introspection data for Gtk, Gdk and GdkX11, GNU Make and desktop-file-utils.
+On other distributions, install Python 3.9+, PyGObject with Cairo integration, Pycairo, GTK 3 with GObject introspection data for Gtk, Gdk and GdkX11, libwnck 3 with Wnck introspection data, GNU Make and desktop-file-utils.
 
 Run the tests and try the application before installing it.
 
@@ -75,7 +75,7 @@ With the Debian dependencies above and dpkg installed, run the following as a re
 
 ```sh
 make deb
-dpkg-deb --info papertray_0.5.0_all.deb
+dpkg-deb --info papertray_0.6.0_all.deb
 ```
 
 Install the resulting package using the apt command above.
@@ -86,6 +86,7 @@ Install the resulting package using the apt command above.
 <img src="docs/tray.png" width="296" alt="Papertray in the Xfce panel with the Show, Pause and Quit menu open">
 
 
+- **Pause automatically in fullscreen** hides the overlay on all monitors while the active window is fullscreen. It works with videos, games and browser fullscreen. Maximizing a window leaves the effect on. Manual pause takes priority. This optional setting is off by default and was added after the screenshots above.
 - **Intensity** changes the strength of the overlay. **Grain size** scales its pattern independently.
 - **Left-click** the tray icon to bring settings forward. Click again to minimize.
 - **Right-click** for Show, Pause or Resume, and Quit. Closing the settings window leaves Papertray running.
